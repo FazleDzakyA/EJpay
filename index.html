@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJpay</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    margin:0;
+    background:linear-gradient(135deg,#2c2c2c,#1a1a1a);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+
+/* LOGIN */
+.login-box{
+    background:#3a3a3a;
+    padding:30px;
+    border-radius:20px;
+    border:3px solid white;
+    width:320px;
+    text-align:center;
+    color:white;
+}
+
+/* LOGO LOGIN */
+.login-logo{
+    width:90px;
+    margin-bottom:10px;
+    border-radius:20px;
+    border:2px solid yellow;
+    padding:5px;
+    background:#222;
+}
+
+.login-box input{
+    width:100%;
+    padding:10px;
+    margin:10px 0;
+    border-radius:10px;
+    border:2px solid yellow;
+    background:#222;
+    color:white;
+}
+
+.login-box button{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:2px solid black;
+    background:yellow;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+/* DASHBOARD */
+.container{
+    display:none;
+    width:100%;
+    max-width:420px;
+    padding:20px;
+    color:white;
+}
+
+/* CARD */
+.card{
+    background:linear-gradient(135deg,#444,#222);
+    border-radius:20px;
+    padding:20px;
+    border:3px solid white;
+    box-shadow:0 10px 25px rgba(0,0,0,0.5);
+    margin-bottom:20px;
+}
+
+.saldo{
+    font-size:28px;
+    margin-top:10px;
+    color:yellow;
+    font-weight:bold;
+}
+
+button{
+    padding:10px;
+    margin:5px 3px;
+    border-radius:10px;
+    border:2px solid black;
+    background:yellow;
+    font-weight:bold;
+    cursor:pointer;
+    width:100%;
+}
+
+button:hover{
+    opacity:0.8;
+}
+
+.logout-btn{
+    background:red;
+    color:white;
+    border:none;
+}
+
+input{
+    padding:8px;
+    border-radius:8px;
+    border:2px solid white;
+    background:#222;
+    color:white;
+    width:100%;
+    margin-top:5px;
+}
+
+/* HISTORY */
+.history{
+    background:#333;
+    border-radius:15px;
+    padding:15px;
+    border:2px solid yellow;
+    max-height:200px;
+    overflow-y:auto;
+}
+
+.history-item{
+    border-bottom:1px solid #555;
+    padding:5px 0;
+    font-size:14px;
+}
+
+.result{
+    margin-top:10px;
+    font-weight:bold;
+}
+
+/* EJPLAY BUTTON */
+.ej-options{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+}
+
+.ej-options button{
+    flex:1;
+    margin:0 !important;
+    width:auto;
+    border-radius:10px;
+}
+
+.win-btn{
+    background:rgba(0,200,0,0.3);
+    border:2px solid white;
+    color:white;
+}
+
+.lose-btn{
+    background:rgba(200,0,0,0.3);
+    border:2px solid white;
+    color:white;
+}
+
+/* RESPONSIVE */
+@media(max-width:500px){
+    .container{ padding:10px; }
+    .card{ padding:15px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-box" id="loginBox">
+    <img src="logo.png" class="login-logo">
+    <h2>EJpay Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="container" id="dashboard">
+
+    <button class="logout-btn" onclick="logout()">Logout</button>
+
+    <div class="card">
+        <h2>EJpay</h2>
+        <div class="saldo">Rp <span id="saldo">0</span></div>
+    </div>
+
+    <div class="card">
+        <h4>Top Up</h4>
+        <input type="number" id="topupAmount" placeholder="Masukkan nominal">
+        <button onclick="topUp()">Top Up</button>
+
+        <h4>EJplay (-5000)</h4>
+        <button onclick="playGame()">Main EJplay</button>
+
+        <div id="ejOptions" class="ej-options" style="display:none;">
+            <button class="win-btn" onclick="chooseResult('win')">WIN +15000</button>
+            <button class="lose-btn" onclick="chooseResult('lose')">LOSE</button>
+        </div>
+
+        <h4>Bonus</h4>
+        <button onclick="bonus()">Ambil Bonus +3000</button>
+
+        <div class="result" id="resultText"></div>
+    </div>
+
+    <div class="card">
+        <h4>Riwayat Transaksi</h4>
+        <div class="history" id="historyList"></div>
+    </div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("ejpayData")) || {
+    saldo: 0,
+    history: []
+};
+
+function saveData(){
+    localStorage.setItem("ejpayData", JSON.stringify(data));
+    renderHistory();
+    animateSaldo(data.saldo);
+}
+
+function animateSaldo(target){
+    let el = document.getElementById("saldo");
+    let start = parseInt(el.innerText) || 0;
+    let duration = 300;
+    let stepTime = 15;
+    let steps = duration / stepTime;
+    let increment = (target - start) / steps;
+    let current = start;
+    let count = 0;
+
+    let interval = setInterval(()=>{
+        current += increment;
+        count++;
+        if(count >= steps){
+            current = target;
+            clearInterval(interval);
+        }
+        el.innerText = Math.floor(current);
+    }, stepTime);
+}
+
+function addHistory(text){
+    let time = new Date().toLocaleString();
+    data.history.unshift(`${time} - ${text}`);
+    saveData();
+}
+
+function renderHistory(){
+    let list = document.getElementById("historyList");
+    list.innerHTML="";
+    data.history.slice(0,15).forEach(item=>{
+        let div = document.createElement("div");
+        div.className="history-item";
+        div.innerText=item;
+        list.appendChild(div);
+    });
+}
+
+function login(){
+    let user = document.getElementById("username").value;
+    let pass = document.getElementById("password").value;
+
+    if(user==="EJplay" && pass==="1011"){
+        localStorage.setItem("ejpaySession","active");
+        showDashboard();
+    }else{
+        alert("Login gagal!");
+    }
+}
+
+function showDashboard(){
+    document.getElementById("loginBox").style.display="none";
+    document.getElementById("dashboard").style.display="block";
+    document.getElementById("saldo").innerText = data.saldo;
+    renderHistory();
+}
+
+if(localStorage.getItem("ejpaySession")==="active"){
+    showDashboard();
+}
+
+function logout(){
+    localStorage.removeItem("ejpaySession");
+    location.reload();
+}
+
+function topUp(){
+    let amount = parseInt(document.getElementById("topupAmount").value);
+    if(!amount || amount <= 0){
+        alert("Masukkan nominal yang valid!");
+        return;
+    }
+    data.saldo += amount;
+    addHistory(`Top Up +${amount}`);
+    document.getElementById("resultText").innerText="Top Up berhasil!";
+    document.getElementById("topupAmount").value="";
+}
+
+function bonus(){
+    data.saldo += 3000;
+    addHistory("Bonus +3000");
+    document.getElementById("resultText").innerText="Bonus diterima!";
+}
+
+function playGame(){
+    if(data.saldo < 5000){
+        document.getElementById("resultText").innerText = "Saldo tidak cukup!";
+        return;
+    }
+    data.saldo -= 5000;
+    saveData();
+    document.getElementById("ejOptions").style.display = "block";
+    document.getElementById("resultText").innerText = "Pilih hasil permainan!";
+}
+
+function chooseResult(result){
+    if(result === "win"){
+        data.saldo += 15000;
+        addHistory("EJplay WIN +15000");
+        document.getElementById("resultText").innerText = "🔥 Kamu MENANG!";
+    }else{
+        addHistory("EJplay LOSE -5000");
+        document.getElementById("resultText").innerText = "😢 Kamu kalah!";
+    }
+    document.getElementById("ejOptions").style.display = "none";
+}
+</script>
+
+</body>
+</html>
